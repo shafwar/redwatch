@@ -52,6 +52,23 @@ require local footage and generated research outputs. Follow the reproduction
 commands below, then prepare the dashboard data again.
 [Dashboard setup and controls](dashboard/README.md)
 
+## Releases and source package
+
+Download a versioned source archive from [GitHub Releases](https://github.com/shafwar/redwatch/releases),
+or fetch the same research project from GitHub Packages after authenticating to
+its npm registry.
+
+```sh
+npm pack @shafwar/redwatch@0.1.0 --registry=https://npm.pkg.github.com
+tar -xzf shafwar-redwatch-0.1.0.tgz
+cd package
+mkdir -p data/input models outputs
+```
+
+Use the extracted project root for the setup and reproduction commands below.
+Source archives contain the code, calibration files, and annotations. Supply
+the footage and model checkpoint locally and regenerate the experiment outputs.
+
 ## Packages and tools
 
 | Area | Stack |

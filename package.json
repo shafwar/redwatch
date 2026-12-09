@@ -1,0 +1,27 @@
+{
+  "name": "@shafwar/redwatch",
+  "version": "0.1.0",
+  "description": "RedWatch source distribution for offline intersection analysis and frame-by-frame evidence review.",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/shafwar/redwatch.git"
+  },
+  "files": [
+    "configs/*.yaml",
+    "dashboard/README.md",
+    "dashboard/app",
+    "dashboard/components",
+    "dashboard/lib",
+    "dashboard/scripts/prepare-data.ts",
+    "dashboard/*.json",
+    "dashboard/*.mjs",
+    "dashboard/next.config.ts",
+    "experiments/phase7",
+    "redwatch/*.py",
+    "requirements.txt",
+    "tests/*.py"
+  ],
+  "publishConfig": {
+    "registry": "https://npm.pkg.github.com"
+  }
+}
