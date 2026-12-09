@@ -190,7 +190,25 @@ python -m unittest discover -s tests -v
 Place authorized local video files in `data/input/`. The reference video is
 linked for context. [CCTV video reference](https://www.youtube.com/watch?v=TR-C8egkjP8)
 
-## External references
+## Related academic work
+
+- **Li et al. (2026), CVPR.** OA-SORT addresses association errors caused by
+  partial occlusion in multi-object tracking. That reliability problem matters
+  for RedWatch because evidence from the stop line and entry boundary must be
+  attributable to the same vehicle across frames.
+  [Occlusion-Aware SORT: Observing Occlusion for Robust Multi-Object Tracking](https://arxiv.org/abs/2603.06034)
+- **Ma et al. (2026), CVPR.** DriveCombo benchmarks how autonomous-driving
+  models reason about traffic rules in combination. RedWatch addresses a
+  narrower CCTV question by evaluating the ordered crossings in the context of
+  the signal phase. A vehicle can cross the stop line on red and enter on green.
+  [DriveCombo: Benchmarking Compositional Traffic Rule Reasoning in Autonomous Driving](https://arxiv.org/abs/2603.01637)
+
+### Implemented methods and resources
+
+RedWatch uses YOLO11n detection, ByteTrack tracking, OpenCV HSV segmentation
+for signal recognition, dual-line spatial analysis, and a deterministic
+finite-state machine for temporal classification. OA-SORT and DriveCombo are
+related work outside the implementation and evaluation.
 
 - Model and sample image. [Ultralytics YOLO11](https://docs.ultralytics.com/models/yolo11/)
 - Check Ultralytics' AGPL-3.0 and Enterprise licensing terms before distributing

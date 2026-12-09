@@ -1,11 +1,47 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { ArrowRight, ArrowUpRight, RotateCcw } from "lucide-react";
 import { Still } from "@/components/surface";
 import { seconds } from "@/lib/presentation";
 import type { Signal, SignalSpan, VehicleBox } from "@/lib/schema";
+import "@/app/signal-activation.css";
+
+const fullIntroMs = 3550;
+const shortIntroMs = 450;
+
+type IntroMode = "done" | "full" | "short";
+type StageDirection = "initial" | "forward" | "backward";
+
+let playedInLoad = false;
+let currentIntro: IntroMode | null = null;
+const introListeners = new Set<() => void>();
+
+function setIntroMode(next: IntroMode) {
+  if (currentIntro === next) return;
+  currentIntro = next;
+  introListeners.forEach((listener) => listener());
+}
+
+function subscribeIntro(listener: () => void) {
+  introListeners.add(listener);
+  return () => { introListeners.delete(listener); };
+}
+
+function getClientIntro(): IntroMode {
+  if (currentIntro !== null) return currentIntro;
+  if (typeof window === "undefined" || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    currentIntro = "done";
+    return currentIntro;
+  }
+  currentIntro = playedInLoad ? "short" : "full";
+  return currentIntro;
+}
+
+function getServerIntro(): IntroMode {
+  return "done";
+}
 
 export interface EvidenceStage {
   title: string;
@@ -56,7 +92,8 @@ function SignalTrace({ stages, stage, signals }: Pick<Props, "stages" | "signals
       })}
       {Array.from(new Set(stages.map(({ time }) => time))).map((time) =>
         <circle key={time} cx={position(time)} cy="23" r="2.5" fill="#000" stroke="#fff" />)}
-      <path d={`M${position(stage.time)} 6V40`} stroke="#fff" />
+      <line className="exhibition-trace-cursor" x1="0" y1="6" x2="0" y2="40" stroke="#fff"
+        style={{ transform: `translateX(${position(stage.time)}px)` }} />
       <path d="M8 40v4m41-4v4m41-4v4m41-4v4m41-4v4" stroke="#777" />
     </svg>
     <div><span className={signal?.toLowerCase()}>{signal ?? "Unavailable"}</span><time>{seconds(stage.time)}</time></div>
@@ -65,18 +102,50 @@ function SignalTrace({ stages, stage, signals }: Pick<Props, "stages" | "signals
 
 export function EvidenceSequence({ sceneId, sceneName, track, size, stages, signals }: Props) {
   const [index, setIndex] = useState(0);
+  const [direction, setDirection] = useState<StageDirection>("initial");
+  const intro = useSyncExternalStore(subscribeIntro, getClientIntro, getServerIntro);
   const stage = stages[index];
   const last = index === stages.length - 1;
   const inspect = `/experiments/${sceneId}${stage ? `#frame-${stage.frame}` : ""}`;
 
-  return <section className="exhibition" aria-labelledby="overview-title">
-    <div className="exhibition-index">
-      <p>Independent computer vision study</p>
-      <span>{sceneName}</span>
-    </div>
+  useEffect(() => () => {
+    currentIntro = null;
+    delete document.documentElement.dataset.signalIntro;
+  }, []);
+
+  useEffect(() => {
+    if (intro === "done") {
+      delete document.documentElement.dataset.signalIntro;
+      return;
+    }
+    if (intro === "full") document.documentElement.dataset.signalIntro = "full";
+    const timer = window.setTimeout(() => {
+      if (intro === "full") playedInLoad = true;
+      setIntroMode("done");
+      delete document.documentElement.dataset.signalIntro;
+    }, intro === "full" ? fullIntroMs : shortIntroMs);
+    return () => {
+      window.clearTimeout(timer);
+      delete document.documentElement.dataset.signalIntro;
+    };
+  }, [intro]);
+
+  function selectStage(nextIndex: number) {
+    if (nextIndex === index) return;
+    setDirection(nextIndex > index || (index === stages.length - 1 && nextIndex === 0) ? "forward" : "backward");
+    setIndex(nextIndex);
+  }
+
+  return <section className="exhibition" data-intro={intro} aria-labelledby="overview-title">
     <div className="exhibition-stage">
+      {intro === "full" && <div className="signal-activator" aria-hidden="true">
+        <div className="signal-backdrop" />
+        <div className="signal-ring" />
+        <div className="signal-point" />
+        <div className="signal-scanline" />
+      </div>}
       <div className="exhibition-field" aria-hidden="true" />
-      {stage && <div className="exhibition-shot" key={stage.src}>
+      {stage && <div className="exhibition-shot" data-dir={direction} key={`${stage.src}-${index}`}>
         <Still src={stage.src} alt={`${stage.title} in ${sceneName}, excerpt frame ${stage.frame}`} eager />
       </div>}
       {stage && index === 1 && stage.box && <svg className="exhibition-detection" viewBox={`0 0 ${size.join(" ")}`}
@@ -89,7 +158,7 @@ export function EvidenceSequence({ sceneId, sceneName, track, size, stages, sign
       {stage && <SignalTrace stages={stages} stage={stage} signals={signals} />}
       {stages.length > 1 && <button className="exhibition-dial" type="button"
         aria-label={last ? "Restart evidence sequence" : `Advance to ${stages[index + 1].title}`}
-        onClick={() => setIndex(last ? 0 : index + 1)}>
+        onClick={() => selectStage(last ? 0 : index + 1)}>
         <svg viewBox="0 0 160 160" aria-hidden="true">
           <circle cx="80" cy="80" r="78" fill="#000" stroke="#3a3a3a" />
           <circle cx="80" cy="80" r="63" fill="none" stroke="#777" />
@@ -108,7 +177,7 @@ export function EvidenceSequence({ sceneId, sceneName, track, size, stages, sign
     </div>
     {stage && <div className="exhibition-controls">
       {stages.length > 1 && <div className="exhibition-steps" role="group" aria-label="Evidence sequence">
-        {stages.map(({ title }, step) => <button type="button" key={title} aria-pressed={step === index} onClick={() => setIndex(step)}>
+        {stages.map(({ title }, step) => <button type="button" key={title} aria-pressed={step === index} onClick={() => selectStage(step)}>
           <span aria-hidden="true">{number(step + 1)}</span>{title}
         </button>)}
       </div>}

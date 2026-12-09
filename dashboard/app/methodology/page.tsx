@@ -1,10 +1,12 @@
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
-import { Empty } from "@/components/surface";
+import { Empty, Still } from "@/components/surface";
 import { FrameComparison } from "@/components/frame-comparison";
+import { PipelineSequence, type PipelineStep } from "@/components/pipeline-sequence";
+import { RecordedTrace } from "@/components/recorded-trace";
 import { research } from "@/lib/data";
-import { seconds } from "@/lib/presentation";
-import type { Crossing, Experiment, Point } from "@/lib/schema";
+import { classTones, labels, seconds } from "@/lib/presentation";
+import type { Experiment, Point, VehicleBox } from "@/lib/schema";
 export const metadata = { title: "Methodology" };
 
 const observations = [
@@ -14,14 +16,24 @@ const observations = [
 ];
 const decisions = [
   ["Dual-line spatial analysis", "RedWatch", "Checks directional movement of the vehicle’s estimated ground-contact point across each calibrated line."],
-  ["Temporal validation", "RedWatch", "Checks the ordered crossings against the original signal samples and continuous tracking evidence."],
+  ["Temporal validation", "RedWatch", "Checks that A and B were crossed in order, during the same confirmed red phase, with continuous tracking evidence."],
   ["Context-aware classification", "RedWatch", "Separates compliant behavior, stop-line encroachment, suspected red-light running, and unknown outcomes."],
 ];
 
-const groups = [
-  { title: "Shared observations", steps: observations },
-  { title: "RedWatch decision logic", steps: decisions },
-];
+function EvidenceWindow({ src, size, crop, box, label }: {
+  src: string; size: Point; crop?: [number, number, number, number]; box?: VehicleBox; label: string;
+}) {
+  return <svg className="evidence-window" viewBox={(crop ?? [0, 0, ...size]).join(" ")} role="img" aria-label={label}>
+    <image href={src} width={size[0]} height={size[1]} />
+    {box && <rect x={box[0]} y={box[1]} width={box[2] - box[0]} height={box[3] - box[1]}
+      fill="none" stroke="var(--red)" vectorEffect="non-scaling-stroke" strokeWidth="2" />}
+  </svg>;
+}
+
+function cropBox([left, top, right, bottom]: VehicleBox): [number, number, number, number] {
+  const padding = (right - left) * .18;
+  return [left - padding, top - padding, right - left + 2 * padding, bottom - top + 2 * padding];
+}
 
 function Geometry({ calibration, contact }: { calibration: NonNullable<Experiment["calibration"]>; contact: Point | null }) {
   const { approach, lines } = calibration;
@@ -66,36 +78,6 @@ function Geometry({ calibration, contact }: { calibration: NonNullable<Experimen
   </svg>;
 }
 
-function DecisionTrace({ stop, entry, decision, signals }: {
-  stop: Crossing; entry: Crossing; decision: number; signals: Experiment["signals"];
-}) {
-  const start = Math.max(0, stop.observed - 0.25);
-  const end = decision + 0.25;
-  const x = (time: number) => 12 + (time - start) / (end - start) * 296;
-  return <figure className="decision-trace">
-    <svg viewBox="0 0 320 82" role="img" aria-label="Data-derived timeline of observed crossings and the later final decision">
-      <path d="M12 42H308" stroke="var(--control-border)" />
-      {signals.filter((span) => span.start < end && span.end > start).map((span) => {
-        const left = x(Math.max(start, span.start));
-        return <rect key={span.start} x={left} y={39} width={x(Math.min(end, span.end)) - left} height={6}
-          className={`phase-fill phase-${span.stabilized.toLowerCase()}`} />;
-      })}
-      {[stop, entry].map((crossing) => <g key={crossing.line} transform={`translate(${x(crossing.observed)}, 0)`}
-        className={`line-${crossing.line.toLowerCase()}`}>
-        <line x1="0" y1="25" x2="0" y2="42" stroke="currentColor" />
-        <circle cy="42" r="4" fill="var(--background)" stroke="currentColor" strokeWidth="2" />
-        <text y="19" textAnchor="middle" fill="currentColor">{crossing.line}</text>
-      </g>)}
-      <g transform={`translate(${x(decision)}, 42)`}>
-        <path d="M0 -5 5 0 0 5 -5 0Z" fill="var(--foreground)" />
-        <path d="M0 5V15" stroke="var(--foreground)" />
-        <text y="30" textAnchor="middle" fill="var(--foreground)">Decision</text>
-      </g>
-    </svg>
-    <figcaption>Daylight excerpt · stabilized signal and recorded milestones</figcaption>
-  </figure>;
-}
-
 export default async function MethodologyPage() {
   const { experiments } = await research();
   const scene = experiments.find((item) => item.id === "daylight");
@@ -103,64 +85,87 @@ export default async function MethodologyPage() {
   const entry = scene?.crossings.find((item) => item.line === "B" && item.frame === frame?.excerptFrame);
   const stop = scene?.crossings.find((item) => item.line === "A" && item.trackingId === entry?.trackingId);
   const decision = scene?.events.find((item) => item.trackingId === entry?.trackingId);
+  const opening = scene?.openingEvidence;
+  const observation = opening?.observation;
+  const size = scene?.size;
+  const track = scene?.events.find((item) => item.id === opening?.eventId);
+  const snapshots = scene?.evidence.filter((item) => item.eventId === track?.id && item.src) ?? [];
+  const contact: Point | null = entry && size ? [entry.point[0] / size[0], entry.point[1] / size[1]] : null;
+  const missing = <Empty>Recorded evidence for this stage is unavailable.</Empty>;
+  const detected = opening && observation && size && opening.boxes[observation.frame]
+    ? <figure className="detection-plate">
+      <EvidenceWindow src={observation.src} size={size} label="Recorded frame with the saved vehicle detection box" box={opening.boxes[observation.frame]} />
+      <div className="detection-fragment"><EvidenceWindow src={observation.src} size={size} label="Detected vehicle detail"
+        box={opening.boxes[observation.frame]} crop={cropBox(opening.boxes[observation.frame])} /></div>
+      <figcaption className="figure-label">Recorded frame {observation.frame} · saved vehicle box</figcaption>
+    </figure> : missing;
+  const tracked = opening && observation && size && track ? <figure className="tracked-plate">
+    <div>{[observation, ...snapshots].map(({ frame, src }) => {
+      const box = opening.boxes[frame];
+      return src && box ? <div key={frame}>
+        <EvidenceWindow src={src} size={size} crop={cropBox(box)} label={`Recorded position of track ${track.trackingId} at frame ${frame}`} />
+        <span className="figure-label">Frame {frame}</span>
+      </div> : null;
+    })}</div>
+    <figcaption className="figure-label">Track {track.trackingId} · saved positions at selected frames</figcaption>
+  </figure> : missing;
+  const signal = observation && scene?.calibration && size ? <figure className="signal-plate">
+    <EvidenceWindow src={observation.src} size={size} label="Original intersection frame" />
+    <div><EvidenceWindow src={observation.src} size={size} crop={scene.calibration.roi} label="Calibrated traffic signal crop" />
+      <span className="figure-label">Signal crop</span></div>
+    <figcaption className="figure-label">Recorded frame {observation.frame} · calibrated region</figcaption>
+  </figure> : missing;
+  const geometry = scene?.calibration ? <figure className="method-geometry">
+    <Geometry calibration={scene.calibration} contact={contact} />
+    <figcaption className="figure-label">Spatial schematic · calibrated stop line A / virtual entry boundary B</figcaption>
+  </figure> : missing;
+  const timing = scene && stop && entry && decision?.decisionTime != null ? <figure className="method-timing">
+    <RecordedTrace stop={stop} entry={entry} decision={decision.decisionTime} signals={scene.signals} />
+    <dl className="evidence-clock" aria-label="Recorded excerpt times">
+      <div><dt className="line-a">Line A · {stop.stabilized.toLowerCase()}</dt><dd>{seconds(stop.observed)}</dd></div>
+      <div><dt className="line-b">Line B · {entry.stabilized.toLowerCase()}</dt><dd>{seconds(entry.observed)}</dd></div>
+      <div><dt>Final decision</dt><dd>{seconds(decision.decisionTime)}</dd></div>
+    </dl>
+    <figcaption className="figure-label">Recorded signal and crossing times</figcaption>
+  </figure> : missing;
+  const classified = track && snapshots.length ? <figure className="classified-plate">
+    <div>{snapshots.map((item) => {
+      const state = track.transitions.findLast((step) => step.frame <= item.frame);
+      const outcome = state?.to ?? "UNKNOWN";
+      return <div key={item.frame}>
+        <Still src={item.src!} alt={`Annotated daylight excerpt, frame ${item.frame}`} />
+        <strong className={`tone-${classTones[outcome]}`}>{labels[outcome]}</strong>
+        <span className="figure-label">{state?.status ?? "No recorded classification"} · {seconds(item.time)}</span>
+      </div>;
+    })}</div>
+    <figcaption className="figure-label">Recorded classification sequence · Track {track.trackingId}</figcaption>
+  </figure> : missing;
+  const visuals = [detected, tracked, signal, geometry, timing, classified];
+  const steps: PipelineStep[] = [...observations, ...decisions].map(([title, tool, description], index) => ({
+    title, tool, description, figure: visuals[index],
+  }));
+
   return <div className="methodology-page">
     <header className="publication-header method-header">
       <p className="eyebrow">Methodology</p>
       <h1>From pixels<br />to a decision</h1>
       <div className="publication-deck"><p>RedWatch reads the signal, estimates each vehicle’s contact with the road, and checks its movement across two calibrated boundaries.</p></div>
     </header>
-    <div className="method-demonstration">
+    <PipelineSequence steps={steps} />
+    <section className="method-demonstration" aria-labelledby="comparison-title">
       <figure className="method-frames">
-        <p className="figure-label">Figure 01 · Recorded evidence</p>
+        <p className="figure-label">Recorded evidence · matched frames</p>
         {frame ? <FrameComparison frame={frame} /> : <Empty>A matched original and annotated frame is unavailable.</Empty>}
         {scene && <figcaption><span>{frame ? `Same frame · original ${frame.originalFrame} / excerpt ${frame.excerptFrame}` : scene.name}</span>
           <Link href={`/experiments/${scene.id}${frame ? `#frame-${frame.excerptFrame}` : ""}`} className="editorial-link">{frame ? "Inspect frame" : "Open experiment"} <ArrowUpRight size={15} /></Link></figcaption>}
       </figure>
-      <section className="frame-notes" aria-labelledby="read-frame-title">
-        <p className="figure-label">Figure 02 · Spatial schematic</p>
-        <h2 id="read-frame-title">Two boundaries</h2>
-        {scene?.calibration && <figure>
-          <Geometry calibration={scene.calibration}
-            contact={entry && scene.size ? [entry.point[0] / scene.size[0], entry.point[1] / scene.size[1]] : null} />
-          <figcaption className="geometry-caption">Daylight calibration · layers separated for clarity</figcaption>
-        </figure>}
+      <div className="frame-notes">
+        <h2 id="comparison-title">Read the overlays</h2>
+        <p>The split view aligns the original frame with the recorded annotations. The vehicle box, road-contact estimate, and calibrated boundaries are visible on the annotated side.</p>
         <dl className="geometry-key">
           <div><dt className="line-a">A</dt><dd>Calibrated stop line</dd></div>
           <div><dt className="line-b">B</dt><dd>Virtual intersection-entry boundary</dd></div>
         </dl>
-      </section>
-    </div>
-
-    {scene && stop && entry && decision?.decisionTime != null && <section className="temporal-plate" aria-labelledby="temporal-title">
-      <div className="temporal-intro">
-        <p className="figure-label">Figure 03 · Recorded timeline</p>
-        <h2 id="temporal-title">One confirmed red phase</h2>
-        <p>The tracker’s ground-contact estimate crosses A, then B. The final classification is recorded after Line B is confirmed.</p>
-      </div>
-      <div className="temporal-data">
-        <DecisionTrace stop={stop} entry={entry} decision={decision.decisionTime} signals={scene.signals} />
-        <dl className="evidence-clock" aria-label="Recorded excerpt times">
-          <div><dt><span className="line-a">Line A</span> · {stop.stabilized.toLowerCase()}</dt><dd>{seconds(stop.observed)}</dd></div>
-          <div><dt><span className="line-b">Line B</span> · {entry.stabilized.toLowerCase()}</dt><dd>{seconds(entry.observed)}</dd></div>
-          <div><dt>Final decision</dt><dd>{seconds(decision.decisionTime)}</dd></div>
-        </dl>
-      </div>
-    </section>}
-
-    <section className="pipeline-section" aria-labelledby="pipeline-title">
-      <div className="section-heading"><h2 id="pipeline-title">Processing pipeline</h2><p>Observation → decision</p></div>
-      <div className="pipeline-flow">
-        {groups.map(({ title, steps }, group) =>
-          <div className={`pipeline-group ${group ? "decision-group" : ""}`} key={title}>
-            <h3>{title}</h3>
-            <ol className="pipeline" start={group * 3 + 1}>
-              {steps.map(([name, tool, description], index) => <li key={name}>
-                <span className="pipeline-index" aria-hidden="true">{String(group * 3 + index + 1).padStart(2, "0")}</span>
-                <div><h4>{name}</h4><span className="tool-label">{tool}</span><p>{description}</p></div>
-              </li>)}
-            </ol>
-          </div>
-        )}
       </div>
     </section>
 
@@ -168,12 +173,16 @@ export default async function MethodologyPage() {
       <div>
         <div className="section-heading"><h2>Why two lines?</h2></div>
         <p><strong>Line A</strong> marks the stop line. <strong>Line B</strong> marks a virtual entry boundary. The baseline uses A on confirmed red. RedWatch also requires an ordered B crossing and continuous red-phase and tracking evidence.</p>
+        <div className="section-heading"><h2>Related academic work</h2></div>
+        <p><strong>Li et al. (2026), CVPR.</strong> OA-SORT addresses tracking errors caused by partial occlusion. This matters for RedWatch because the two crossings must be attributable to the same vehicle. <a className="text-link" href="https://arxiv.org/abs/2603.06034">Occlusion-Aware SORT: Observing Occlusion for Robust Multi-Object Tracking</a></p>
+        <p><strong>Ma et al. (2026), CVPR.</strong> DriveCombo benchmarks how driving models reason about traffic rules in combination. In RedWatch’s narrower CCTV task, crossing order and signal phase together distinguish a stop-line encroachment from suspected red-light running. <a className="text-link" href="https://arxiv.org/abs/2603.01637">DriveCombo: Benchmarking Compositional Traffic Rule Reasoning in Autonomous Driving</a></p>
+        <p>RedWatch implements YOLO11n detection, ByteTrack tracking, OpenCV HSV segmentation, dual-line spatial analysis, and a deterministic finite-state machine for temporal classification. OA-SORT and DriveCombo are research references. The implementation and evaluation use the RedWatch pipeline described above.</p>
       </div>
       <div>
         <div className="section-heading"><h2>Research limits</h2></div>
         <p>Both methods replay the same frozen observations. Original-frame visual anchors identify scored episodes. Unmatched positives remain in the scoring denominator.</p>
         <p>Nighttime bloom, occlusion, perspective, and tracker ID switches can affect the evidence. The boundary is a research convention. The annotations have no independent human verification or held-out camera split.</p>
-        <ul className="source-list" aria-label="Source attribution">
+        <ul className="source-list" aria-label="Implementation and footage sources">
           {[
             ["Ultralytics YOLO11", "https://docs.ultralytics.com/models/yolo11/"],
             ["ByteTrack", "https://github.com/ifzhang/ByteTrack"],

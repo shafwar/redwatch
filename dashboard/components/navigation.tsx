@@ -28,7 +28,6 @@ export function Navigation() {
             return <Link key={href} href={href} className="nav-link" aria-current={selected ? "page" : undefined}>{text}</Link>;
           })}
         </nav>
-        <span className="masthead-label">Spatial / Temporal</span>
       </div>
     </header>
   );

@@ -1,0 +1,304 @@
+/* Signal Activation — Choreographed homepage opening & stage motion */
+
+.exhibition {
+  --ease-reveal: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-precision: cubic-bezier(0.65, 0, 0.35, 1);
+}
+
+/* Temporary activation layer (mounted only during full opening sequence) */
+.signal-activator {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.signal-backdrop {
+  position: absolute;
+  inset: 0;
+  background: #000;
+  animation: sa-backdrop-clear 680ms var(--ease-precision) 840ms both;
+}
+
+.signal-point {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 7px;
+  height: 7px;
+  margin: -3.5px 0 0 -3.5px;
+  border-radius: 50%;
+  background: var(--red);
+  will-change: transform, opacity;
+  animation: sa-point 900ms var(--ease-precision) 0ms both;
+}
+
+.signal-ring {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 52px;
+  height: 52px;
+  margin: -26px 0 0 -26px;
+  border-radius: 50%;
+  border: 1px solid var(--red);
+  will-change: transform, opacity;
+  animation: sa-ring 840ms var(--ease-reveal) 80ms both;
+}
+
+.signal-scanline {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 1px;
+  background: linear-gradient(90deg, transparent 0%, var(--red) 14%, var(--red) 86%, transparent 100%);
+  transform-origin: center center;
+  will-change: transform, opacity;
+  animation: sa-scanline 760ms var(--ease-precision) 780ms both;
+}
+
+/* Phase B: Spatial scanning — computational grid & directional media reveal */
+.exhibition[data-intro="full"] .exhibition-field {
+  will-change: clip-path, opacity;
+  animation: sa-grid-reveal 680ms var(--ease-precision) 840ms both;
+}
+
+.exhibition[data-intro="full"] .exhibition-shot {
+  will-change: clip-path, transform, opacity;
+  animation: sa-media-reveal 900ms var(--ease-reveal) 1020ms both;
+}
+
+/* Phase C: Staggered typography reveal (BEYOND / THE / SIGNAL) */
+.exhibition[data-intro="full"] .exhibition-title span:nth-child(1) {
+  will-change: transform, clip-path, opacity;
+  animation: sa-word-beyond 820ms var(--ease-reveal) 1400ms both;
+}
+
+.exhibition[data-intro="full"] .exhibition-title span:nth-child(2) {
+  will-change: transform, clip-path, opacity;
+  animation: sa-word-the 600ms var(--ease-reveal) 1660ms both;
+}
+
+.exhibition[data-intro="full"] .exhibition-title span:nth-child(3) {
+  will-change: transform, clip-path, background-position, opacity;
+  background-image: linear-gradient(
+    102deg,
+    #ffffff 0%,
+    #ffffff 40%,
+    #ff3b30 52%,
+    #ff3b30 100%
+  );
+  background-size: 260% 100%;
+  background-position: 100% 0%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation:
+    sa-word-signal 820ms var(--ease-reveal) 1860ms both,
+    sa-signal-sweep 1050ms var(--ease-precision) 2040ms forwards;
+}
+
+/* Phase D: Instrument assembly (overlapping 2200–3050ms) */
+.exhibition[data-intro="full"] .exhibition-crop {
+  will-change: clip-path, transform, opacity;
+  animation: sa-crop-enter 720ms var(--ease-reveal) 2200ms both;
+}
+
+.exhibition[data-intro="full"] .exhibition-trace {
+  will-change: clip-path, transform, opacity;
+  animation: sa-trace-enter 720ms var(--ease-reveal) 2340ms both;
+}
+
+.exhibition[data-intro="full"] .exhibition-trace rect {
+  transform-box: fill-box;
+  transform-origin: left center;
+  animation: sa-trace-bar 640ms var(--ease-precision) 2540ms both;
+}
+
+.exhibition[data-intro="full"] .exhibition-dial {
+  will-change: transform, opacity;
+  animation: sa-dial-enter 760ms var(--ease-reveal) 2460ms both;
+}
+
+.exhibition[data-intro="full"] .exhibition-dial > svg {
+  will-change: transform;
+  animation: sa-dial-rotate 880ms var(--ease-reveal) 2460ms both;
+}
+
+/* Phase E: Final composition (2900–3500ms) */
+.exhibition[data-intro="full"] .exhibition-controls {
+  will-change: transform, opacity;
+  animation: sa-controls-enter 580ms var(--ease-reveal) 2920ms both;
+}
+
+html[data-signal-intro="full"] .masthead {
+  animation: sa-nav-enter 540ms cubic-bezier(0.22, 1, 0.36, 1) 2980ms both;
+}
+
+/* Subsequent visits in same tab session: crisp 380ms settle */
+.exhibition[data-intro="short"] .exhibition-stage {
+  animation: sa-short-enter 380ms var(--ease-reveal) both;
+}
+
+.exhibition[data-intro="short"] .exhibition-controls {
+  animation: sa-short-enter 340ms var(--ease-reveal) 60ms both;
+}
+
+/* Interactive 4-stage directional media & indicator transitions */
+.exhibition[data-intro="done"] .exhibition-shot[data-dir="forward"] {
+  animation: sa-stage-forward 360ms var(--ease-reveal) both;
+}
+
+.exhibition[data-intro="done"] .exhibition-shot[data-dir="backward"] {
+  animation: sa-stage-backward 360ms var(--ease-reveal) both;
+}
+
+.exhibition[data-intro="done"] .exhibition-shot[data-dir="initial"] {
+  animation: none;
+}
+
+.exhibition-detection rect {
+  animation: sa-box-lock 280ms var(--ease-reveal) both;
+}
+
+.exhibition-trace-cursor {
+  transition: transform 360ms var(--ease-precision);
+}
+
+.exhibition-crop svg {
+  transition: opacity 220ms var(--ease-reveal);
+}
+
+.exhibition-dial .dial-arc {
+  transition: stroke-dasharray 360ms var(--ease-precision);
+}
+
+.exhibition-steps button {
+  transition: background-color 180ms ease, color 180ms ease, box-shadow 220ms var(--ease-reveal);
+}
+
+/* Keyframes */
+@keyframes sa-point {
+  0% { opacity: 0; transform: scale(0.2); }
+  30% { opacity: 1; transform: scale(1.15); }
+  70% { opacity: 1; transform: scale(1); }
+  100% { opacity: 0; transform: scale(0.4); }
+}
+
+@keyframes sa-ring {
+  0% { opacity: 0; transform: scale(0.2); }
+  35% { opacity: 0.85; transform: scale(0.85); }
+  100% { opacity: 0; transform: scale(1.7); }
+}
+
+@keyframes sa-scanline {
+  0% { opacity: 0; transform: translate3d(0, 0, 0) scaleX(0.02); }
+  20% { opacity: 1; transform: translate3d(0, 0, 0) scaleX(1); }
+  75% { opacity: 0.9; transform: translate3d(0, -180px, 0) scaleX(1); }
+  100% { opacity: 0; transform: translate3d(0, -240px, 0) scaleX(1); }
+}
+
+@keyframes sa-backdrop-clear {
+  0% { clip-path: inset(0 0 0 0); opacity: 1; }
+  100% { clip-path: inset(0 0 100% 0); opacity: 0; }
+}
+
+@keyframes sa-grid-reveal {
+  0% { clip-path: inset(0 0 100% 0); opacity: 0; }
+  100% { clip-path: inset(0 0 0 0); opacity: 1; }
+}
+
+@keyframes sa-media-reveal {
+  0% { clip-path: inset(0 100% 0 0); opacity: 0.35; transform: scale(1.03); }
+  100% { clip-path: inset(0 0 0 0); opacity: 1; transform: scale(1); }
+}
+
+@keyframes sa-word-beyond {
+  0% { clip-path: inset(0 0 100% 0); opacity: 0; transform: translate3d(0, 26%, 0); }
+  100% { clip-path: inset(-14% -6% -14% -6%); opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+@keyframes sa-word-the {
+  0% { clip-path: inset(0 0 100% 0); opacity: 0; transform: translate3d(0, 18%, 0); }
+  100% { clip-path: inset(-14% -6% -14% -6%); opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+@keyframes sa-word-signal {
+  0% { clip-path: inset(0 0 100% 0); opacity: 0; transform: translate3d(0, 28%, 0); }
+  100% { clip-path: inset(-14% -6% -14% -6%); opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+@keyframes sa-signal-sweep {
+  0% { background-position: 100% 0%; }
+  100% { background-position: 0% 0%; }
+}
+
+@keyframes sa-crop-enter {
+  0% { clip-path: inset(0 100% 0 0); opacity: 0; transform: translate3d(-12px, 0, 0); }
+  100% { clip-path: inset(0 0 0 0); opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+@keyframes sa-trace-enter {
+  0% { clip-path: inset(0 0 0 100%); opacity: 0; transform: translate3d(12px, 0, 0); }
+  100% { clip-path: inset(0 0 0 0); opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+@keyframes sa-trace-bar {
+  0% { transform: scaleX(0); }
+  100% { transform: scaleX(1); }
+}
+
+@keyframes sa-dial-enter {
+  0% { opacity: 0; transform: scale(0.92); }
+  100% { opacity: 1; transform: scale(1); }
+}
+
+@keyframes sa-dial-rotate {
+  0% { transform: rotate(-28deg); }
+  100% { transform: rotate(0deg); }
+}
+
+@keyframes sa-controls-enter {
+  0% { opacity: 0; transform: translate3d(0, 8px, 0); }
+  100% { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+@keyframes sa-nav-enter {
+  0% { opacity: 0; transform: translate3d(0, -6px, 0); }
+  100% { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+@keyframes sa-short-enter {
+  0% { opacity: 0; transform: translate3d(0, 6px, 0); }
+  100% { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+@keyframes sa-stage-forward {
+  0% { clip-path: inset(0 10% 0 0); opacity: 0.55; transform: translate3d(6px, 0, 0); }
+  100% { clip-path: inset(0 0 0 0); opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+@keyframes sa-stage-backward {
+  0% { clip-path: inset(0 0 0 10%); opacity: 0.55; transform: translate3d(-6px, 0, 0); }
+  100% { clip-path: inset(0 0 0 0); opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+@keyframes sa-box-lock {
+  0% { opacity: 0; stroke-width: 5; }
+  100% { opacity: 1; stroke-width: 3; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .signal-activator { display: none; }
+  .exhibition *,
+  html[data-signal-intro="full"] .masthead {
+    animation: none !important;
+    transition: none !important;
+  }
+  .exhibition[data-intro="full"] .exhibition-title span:nth-child(3) {
+    background: none;
+    color: var(--foreground);
+  }
+}

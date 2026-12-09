@@ -1,6 +1,7 @@
 import Link from "next/link";
-import { ArrowUpRight, Download } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Download } from "lucide-react";
 import { ComparisonChart } from "@/components/comparison-chart";
+import { RecordedTrace } from "@/components/recorded-trace";
 import { Empty, Still } from "@/components/surface";
 import { research } from "@/lib/data";
 import { human, methodNames, percent, seconds } from "@/lib/presentation";
@@ -32,44 +33,61 @@ export default async function EvaluationPage() {
   const contrast = scene?.evidence.filter((item) => item.src && item.eventId === event?.id &&
     (item.title.startsWith("Line A") || item.title.startsWith("Line B"))) ?? [];
 
+  const stop = scene?.crossings.find((item) => item.trackingId === event?.trackingId && item.line === "A");
+  const entry = scene?.crossings.find((item) => item.trackingId === event?.trackingId && item.line === "B");
+  const release = stop && entry ? scene?.signals.find((span) => span.stabilized === "GREEN" && span.start > stop.observed && span.start <= entry.observed) : undefined;
+
   return <div className="evaluation-page">
-    <header className="publication-header">
-      <p className="eyebrow">Comparative evaluation</p>
-      <h1>{difference === 1 ? <>One false alert<br />avoided</> : "Comparative evaluation"}</h1>
+    <header className="publication-header outcome-header">
+      <p className="eyebrow"><span className="red-rule" />Comparative evaluation</p>
+      <h1>{difference === 1 ? "One false alert avoided" : "Comparative evaluation"}</h1>
       <div className="publication-deck">
-        <p>A preliminary comparison of single-line alerts and RedWatch decisions on the same recorded observations.</p>
+        <p>{baseline ? `${baseline.evaluated} scored episodes, using the same recorded observations for both methods.` : "A preliminary comparison on the same recorded observations."}</p>
         {evaluation?.report && <a href={evaluation.report} className="editorial-link" download><Download size={16} /> Download research report</a>}
       </div>
     </header>
     {!evaluation ? <Empty>The Phase 7 evaluation records are unavailable. Prepare the local data to view results.</Empty> : <>
-      <section className="evaluation-lead" aria-label="Finding and evidence">
-        <div className="finding-note">
+      <section className="evaluation-lead outcome-plate" aria-label="Finding and evidence">
+        <div className="finding-note computational-grid">
           <p className="figure-label">Figure 01 · Scored sample</p>
           <h2>False alerts</h2>
           <dl className="comparison-counts">
-            {evaluation.comparison.map((method) => <div key={method.method}>
-              <dt>{methodNames[method.method]}</dt><dd>{method.fp}</dd>
-            </div>)}
+            {baseline && <div><dt>{methodNames[baseline.method]}</dt><dd>{baseline.fp}</dd></div>}
+            {baseline && redwatch && <ArrowRight className="counts-arrow" size={36} strokeWidth={1.4} aria-hidden="true" />}
+            {redwatch && <div><dt>{methodNames[redwatch.method]}</dt><dd>{redwatch.fp}</dd></div>}
           </dl>
-          <p>{avoided ? `Episode ${avoided.id} crossed Line A on red and entered on green. RedWatch recorded stop-line encroachment.` : "See the episode comparison for the available evidence."}</p>
         </div>
         {scene && contrast.length > 0 && <figure className="case-study">
-          <div className="figure-label">Figure 02 · Recorded crossings</div>
+          <p className="figure-label">Figure 02 · Recorded crossings · {avoided?.id}</p>
+          <h2>{release ? "Crossed on red. Entered on green." : scene.name}</h2>
           <div className="case-frames">
             {contrast.map((item) => {
               const line = item.title.startsWith("Line A") ? "A" : "B";
-              const crossing = scene.crossings.find((entry) => entry.trackingId === event?.trackingId && entry.line === line);
+              const crossing = line === "A" ? stop : entry;
               return <Link key={item.frame} href={`/experiments/${scene.id}#frame-${item.frame}`} aria-label={`Inspect ${item.title} in ${scene.name}`}>
                 <Still src={item.src!} alt={`${scene.name}, ${item.title}`} />
                 <span className="case-time">
-                  <span><strong>Line {line} confirmed</strong><time>{seconds(item.time)}</time></span>
+                  <span><strong className={`line-${line.toLowerCase()}`}>Line {line} confirmed</strong><time>{seconds(item.time)}</time></span>
                   <span className={crossing?.stabilized.toLowerCase()}>{crossing ? human(crossing.stabilized) : "Unavailable"}</span>
                 </span>
               </Link>;
             })}
           </div>
-          <figcaption><span>{scene.name}{avoided && ` · ${avoided.id}`}</span><Link href={`/experiments/${scene.id}`} className="editorial-link">Inspect footage <ArrowUpRight size={14} /></Link></figcaption>
+          {stop && entry && <div className="case-trace">
+            <p className="figure-label">Observed crossings · stabilized traffic signal</p>
+            <RecordedTrace stop={stop} entry={entry} decision={event?.decisionTime ?? null} signals={scene.signals} />
+            <dl className="case-timestamps">
+              <div><dt className="line-a">A observed</dt><dd>{seconds(stop.observed)}</dd></div>
+              {release && <div><dt className="green">Green confirmed</dt><dd>{seconds(release.start)}</dd></div>}
+              <div><dt className="line-b">B observed</dt><dd>{seconds(entry.observed)}</dd></div>
+            </dl>
+          </div>}
+          <figcaption><span>{scene.name}</span><Link href={`/experiments/${scene.id}`} className="editorial-link">Inspect footage <ArrowUpRight size={14} /></Link></figcaption>
         </figure>}
+          {release && <div className="case-logic">
+            <div><strong>Single-line baseline</strong><p>Alerts when the vehicle crosses A on red.</p></div>
+            <div><strong>RedWatch</strong><p>Records stop-line encroachment because the vehicle was tracked through the green release before entering.</p></div>
+          </div>}
       </section>
 
       <aside className="sample-note">

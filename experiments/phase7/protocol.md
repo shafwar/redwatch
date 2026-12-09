@@ -20,6 +20,25 @@ visibility and scenario diversity. This is not an exhaustive vehicle census.
 No distinct in-scope compliant stop through release or stand-alone green
 traversal was confidently identified for scoring in these excerpts.
 
+## Related work and design rationale
+
+- **Li et al. (2026), CVPR.** OA-SORT studies association errors when objects
+  are partially occluded. Gaps and ID switches make it harder to establish
+  whether the same vehicle crossed both boundaries.
+  The protocol keeps fragmented IDs separate and records ambiguous matches.
+  [Occlusion-Aware SORT: Observing Occlusion for Robust Multi-Object Tracking](https://arxiv.org/abs/2603.06034)
+- **Ma et al. (2026), CVPR.** DriveCombo benchmarks compositional traffic-rule
+  reasoning in autonomous driving. It provides context for RedWatch's narrower
+  test of whether an ordered pair of crossings occurred during the same
+  confirmed red phase. A red stop-line crossing followed by green entry is a
+  negative under this protocol.
+  [DriveCombo: Benchmarking Compositional Traffic Rule Reasoning in Autonomous Driving](https://arxiv.org/abs/2603.01637)
+
+The implemented pipeline uses YOLO11n, ByteTrack, OpenCV HSV segmentation,
+dual-line spatial analysis, and a deterministic finite-state machine for
+temporal classification. The comparison below uses RedWatch's frozen
+observations. Neither OA-SORT nor DriveCombo is implemented or evaluated here.
+
 ## Shared data and matching
 
 - Read the frozen tracks, signal samples, and directional crossings listed
