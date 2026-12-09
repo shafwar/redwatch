@@ -1,0 +1,13 @@
+# Right overhead through signal in the separately framed nighttime excerpt.
+roi: [966, 98, 45, 54]
+hsv:
+  RED:
+    - [0, 110, 130, 12, 255, 255]
+    - [153, 110, 130, 179, 255, 255]
+  YELLOW:
+    - [15, 110, 130, 38, 255, 255]
+  GREEN:
+    - [60, 110, 130, 100, 255, 255]
+min_coverage: 0.06
+min_margin: 0.04
+confirm_frames: 3

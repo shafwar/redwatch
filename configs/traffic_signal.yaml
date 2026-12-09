@@ -1,0 +1,15 @@
+# First continuous segment of Red Light Running Compilation.mp4, 1280 x 720.
+# Central overhead signal facing the camera-side approach. Recalibrate after cuts.
+roi: [747, 26, 18, 47]
+# Each range is [H_min, S_min, V_min, H_max, S_max, V_max] in OpenCV HSV.
+hsv:
+  RED:
+    - [0, 105, 105, 12, 255, 255]
+    - [160, 105, 105, 179, 255, 255]
+  YELLOW:
+    - [15, 105, 105, 34, 255, 255]
+  GREEN:
+    - [35, 105, 105, 95, 255, 255]
+min_coverage: 0.025
+min_margin: 0.015
+confirm_frames: 3

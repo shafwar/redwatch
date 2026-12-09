@@ -1,0 +1,5 @@
+[
+  {"scene": "daylight", "role": "development/calibration", "original_frames": [1, 255], "summary": "outputs/phase6-traffic.behavior.summary.json"},
+  {"scene": "night_release", "role": "development/calibration", "original_frames": [3721, 3840], "summary": "outputs/phase6-night.behavior.summary.json"},
+  {"scene": "night_yellow", "role": "supplementary calibrated; no held-out split", "original_frames": [3911, 4030], "summary": "outputs/phase7-yellow-night.behavior.summary.json"}
+]

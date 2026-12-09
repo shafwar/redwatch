@@ -1,0 +1,18 @@
+# Independently framed nighttime yellow-to-red excerpt.
+source_name: phase7-yellow-night-source.mp4
+provenance:
+  original_source: Red Light Running Compilation.mp4
+  original_frames: [3911, 4030]
+aspect_ratio: 1.7777777778
+validated_through_frame: 120
+approach:
+  - [0.34375, 0.99861111]
+  - [0.734375, 0.99861111]
+  - [0.96875, 0.59166667]
+  - [0.8046875, 0.59166667]
+lines:
+  A: [[0.72265625, 0.69027778], [0.896875, 0.70555556]]
+  B: [[0.765625, 0.62916667], [0.928125, 0.64583333]]
+direction: [0.38, -0.9]
+tolerance: 0.004
+min_direction_cosine: 0.65

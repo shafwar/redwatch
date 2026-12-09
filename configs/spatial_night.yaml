@@ -1,0 +1,18 @@
+# Nighttime right through lane. Clip frame 1 corresponds to original frame 3721.
+source_name: phase6-night-source.mp4
+provenance:
+  original_source: Red Light Running Compilation.mp4
+  original_frames: [3721, 3840]
+aspect_ratio: 1.7777777778
+validated_through_frame: 120
+approach:
+  - [0.4140625, 0.99861111]
+  - [0.83203125, 0.99861111]
+  - [0.99921875, 0.59583333]
+  - [0.84765625, 0.59583333]
+lines:
+  A: [[0.778125, 0.70416667], [0.94609375, 0.71805556]]
+  B: [[0.834375, 0.64027778], [0.9703125, 0.65277778]]
+direction: [0.38, -0.9]
+tolerance: 0.004
+min_direction_cosine: 0.65

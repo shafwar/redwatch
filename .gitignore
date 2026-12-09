@@ -1,0 +1,28 @@
+# Python and local environment
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.env
+.env.*
+.DS_Store
+.ipynb_checkpoints/
+
+# Local media, model weights, and generated artifacts
+/data/input/*
+!/data/input/.gitkeep
+/models/*
+!/models/.gitkeep
+/outputs/*
+!/outputs/.gitkeep
+/runs/
+*.pt
+*.pth
+*.onnx
+*.mp4
+*.mov
+*.avi
+*.mkv
+*.webm
+*.m4v
